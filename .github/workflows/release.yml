@@ -1,0 +1,16 @@
+# Runs in the public repository. The private one sends MindFeed.apk to the branch "apk"; this turns it into a release.
+name: Release
+on: { push: { branches: [apk] } }
+permissions: { contents: write }
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          V=$(cat VERSION); [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          if gh release view "v$V" >/dev/null 2>&1; then gh release upload "v$V" MindFeed.apk --clobber
+          else gh release create "v$V" MindFeed.apk --title "MindFeed $V" --notes-file NOTES.md --target "${{ github.event.repository.default_branch }}" --latest; fi
+          git push -q origin --delete apk
